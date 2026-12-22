@@ -1,358 +1,348 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calculadora Termodinâmica - Água Saturada</title>
-
-<style>
-
-body{
-    background:#0f172a;
-    color:white;
-    font-family:Arial,sans-serif;
-    margin:0;
-    padding:20px;
-}
-
-.container{
-    max-width:800px;
-    margin:auto;
-}
-
-.card{
-    background:#1e293b;
-    padding:20px;
-    border-radius:12px;
-    margin-top:20px;
-}
-
-h1{
-    text-align:center;
-}
-
-label{
-    display:block;
-    margin-top:12px;
-}
-
-input,select{
-    width:100%;
-    padding:12px;
-    border:none;
-    border-radius:8px;
-    margin-top:5px;
-    font-size:16px;
-}
-
-button{
-    width:100%;
-    padding:14px;
-    margin-top:20px;
-    border:none;
-    border-radius:8px;
-    background:#22c55e;
-    color:white;
-    font-size:18px;
-    cursor:pointer;
-}
-
-.resultado{
-    margin-top:20px;
-    background:#0f172a;
-    padding:15px;
-    border-radius:10px;
-}
-
-.item{
-    margin-bottom:8px;
-}
-
-.historico{
-    margin-top:20px;
-    background:#0b1220;
-    padding:15px;
-    border-radius:10px;
-}
-
-</style>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador IHM — Autoclave Baumer HI-VAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --baumer-blue: #0077c8;
+      --baumer-blue-dark: #005490;
+      --hmi-bg: #0b111a;
+      --hmi-panel: #131c2b;
+      --hmi-border: #23324a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--hmi-bg);
+      color: #e2e8f0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Animação de fluxo nos tubos */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .pipe-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.8s linear infinite;
+    }
+    .pipe-flow-fast {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.35s linear infinite;
+    }
+    .pipe-flow-rev {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.8s linear infinite reverse;
+    }
+    /* Pulso de alarme */
+    @keyframes alarmPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .alarm-pulse {
+      animation: alarmPulse 0.8s ease-in-out infinite;
+    }
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    /* Impressora térmica */
+    .thermal-paper {
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: 'JetBrains Mono', monospace;
+      background-image: linear-gradient(to bottom, rgba(0,0,0,0.02) 1px, transparent 1px);
+      background-size: 100% 20px;
+    }
+  </style>
 </head>
-
-<body>
-
-<div class="container">
-
-<h1>🌡️ Calculadora Termodinâmica</h1>
-
-<div class="card">
-
-<label>Modo</label>
-
-<select id="modo">
-
-<option value="tp">
-Temperatura → Pressão
-</option>
-
-<option value="pt">
-Pressão → Temperatura
-</option>
-
-</select>
-
-<label id="rotuloEntrada">
-Temperatura (°C)
-</label>
-
-<input
-type="number"
-step="0.01"
-id="entrada">
-
-<button onclick="calcular()">
-CALCULAR
-</button>
-
-<div id="resultado" class="resultado">
-
-Aguardando cálculo...
-
-</div>
-
-<div class="historico">
-
-<h3>Histórico</h3>
-
-<div id="historico">
-Nenhum cálculo realizado.
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-<script>
-
-const historico=[];
-
-document
-.getElementById("modo")
-.addEventListener("change",function(){
-
-const lbl =
-document.getElementById("rotuloEntrada");
-
-if(this.value==="tp"){
-    lbl.innerHTML="Temperatura (°C)";
-}else{
-    lbl.innerHTML="Pressão Absoluta (bar)";
-}
-
-});
-
-function pressaoSaturacao(T){
-
-// Equação de Tetens
-// Resultado em kPa
-
-const p =
-0.61078 *
-Math.exp(
-(17.27*T)/(T+237.3)
-);
-
-return p;
-
-}
-
-function temperaturaSaturacao(kPa){
-
-let Tmin=0;
-let Tmax=200;
-
-for(let i=0;i<60;i++){
-
-let Tmid=(Tmin+Tmax)/2;
-
-let pmid=
-pressaoSaturacao(Tmid);
-
-if(pmid<kPa){
-Tmin=Tmid;
-}
-else{
-Tmax=Tmid;
-}
-
-}
-
-return (Tmin+Tmax)/2;
-
-}
-
-function calcular(){
-
-const modo=
-document.getElementById("modo").value;
-
-const valor=
-parseFloat(
-document.getElementById("entrada").value
-);
-
-if(isNaN(valor)){
-alert("Digite um valor.");
-return;
-}
-
-let temperatura;
-let bara;
-
-if(modo==="tp"){
-
-temperatura=valor;
-
-const kPa=
-pressaoSaturacao(temperatura);
-
-bara=kPa/100;
-
-}
-else{
-
-bara=valor;
-
-const kPa=
-bara*100;
-
-temperatura=
-temperaturaSaturacao(kPa);
-
-}
-
-mostrarResultado(
-temperatura,
-bara
-);
-
-}
-
-function mostrarResultado(
-temperatura,
-bara
-){
-
-const barg=
-bara-1.01325;
-
-const kPa=
-bara*100;
-
-const MPa=
-bara/10;
-
-const psi=
-bara*14.5038;
-
-const torr=
-bara*750.0617;
-
-const mtorr=
-torr*1000;
-
-let faixa="";
-
-if(bara<1){
-
-faixa="Subatmosférico";
-
-}
-else if(bara<3){
-
-faixa="Esterilização Hospitalar";
-
-}
-else if(bara<6){
-
-faixa="Esterilização Industrial";
-
-}
-else{
-
-faixa="Alta Pressão";
-
-}
-
-document
-.getElementById("resultado")
-.innerHTML=`
-
-<div class="item">
-<b>Temperatura:</b>
-${temperatura.toFixed(2)} °C
-</div>
-
-<div class="item">
-<b>Pressão Absoluta:</b>
-${bara.toFixed(4)} bar(a)
-</div>
-
-<div class="item">
-<b>Pressão Manométrica:</b>
-${barg.toFixed(4)} bar(g)
-</div>
-
-<div class="item">
-<b>kPa:</b>
-${kPa.toFixed(2)}
-</div>
-
-<div class="item">
-<b>MPa:</b>
-${MPa.toFixed(4)}
-</div>
-
-<div class="item">
-<b>PSI:</b>
-${psi.toFixed(2)}
-</div>
-
-<div class="item">
-<b>Torr:</b>
-${torr.toFixed(0)}
-</div>
-
-<div class="item">
-<b>mTorr:</b>
-${mtorr.toFixed(0)}
-</div>
-
-<div class="item">
-<b>Classificação:</b>
-${faixa}
-</div>
-
-`;
-
-historico.unshift(
-`${temperatura.toFixed(2)} °C → ${bara.toFixed(4)} bar(a)`
-);
-
-if(historico.length>10){
-historico.pop();
-}
-
-document
-.getElementById("historico")
-.innerHTML=
-historico.join("<br>");
-
-}
-
-</script>
-
-</body>
-</html>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior IHM -->
+  <header class="bg-[#0f172a] border-b border-[#23324a] px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <!-- Logo Baumer estilizado (SVG inline) -->
+      <div class="w-10 h-10 rounded-lg bg-[#0077c8] flex items-center justify-center shadow-lg shadow-blue-900/40 shrink-0">
+        <svg viewBox="0 0 36 36" class="w-7 h-7 fill-white">
+          <rect x="4" y="4" width="11" height="12" rx="1.5"/>
+          <rect x="4" y="20" width="11" height="12" rx="1.5"/>
+          <path d="M18 4h7c4 0 7 2.5 7 6s-3 6-7 6h-7V4z"/>
+          <path d="M18 20h7c4 0 7 2.5 7 6s-3 6-7 6h-7V20z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-white leading-none">BAUMER <span class="text-[#38bdf8]">HI-VAC</span></h1>
+          <span class="hidden sm:inline-block text-[10px] font-mono-tech bg-blue-900/60 text-blue-300 border border-blue-700/50 px-1.5 py-0.5 rounded">IHM DIDÁTICA B-523</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5">Simulador Interativo de Esterilização a Vapor — Treinamento CME</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Status Badge -->
+      <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-600 text-xs font-semibold">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="statusText">PRONTA / AGUARDANDO</span>
+      </div>
+      <!-- Relógio IHM -->
+      <div class="hidden md:flex flex-col items-end font-mono-tech text-[11px] text-slate-400 bg-[#131c2b] border border-[#23324a] px-2.5 py-1 rounded-lg">
+        <span id="hmiClock" class="text-slate-200 font-semibold">10:05:00</span>
+        <span id="hmiDate">22/12/2026</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 p-3 sm:p-4 max-w-[1600px] w-full mx-auto flex flex-col gap-4">
+
+    <!-- Barra de Progresso das Fases do Ciclo -->
+    <section class="bg-[#131c2b] border border-[#23324a] rounded-xl p-3 shadow-md">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Progresso do Ciclo</span>
+        <span id="phaseSummaryText" class="text-xs font-mono-tech text-sky-400 font-semibold">Aguardando início</span>
+      </div>
+      <div id="phaseSteps" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+        <!-- Gerado via JS -->
+      </div>
+    </section>
+
+    <!-- Grid Principal: Esquemático + Instrumentos e Controles -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- Coluna Esquerda (7 cols): Diagrama Esquemático + Gráfico -->
+      <div class="xl:col-span-7 flex flex-col gap-4">
+
+        <!-- Diagrama Esquemático Animado -->
+        <section class="bg-[#131c2b] border border-[#23324a] rounded-xl p-3 sm:p-4 shadow-md flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#38bdf8]"></span>
+              Diagrama Esquemático em Tempo Real
+            </h2>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500/80 inline-block"></span>Vapor</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/80 inline-block"></span>Aquecido</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500/80 inline-block"></span>Vácuo</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80 inline-block"></span>Ar Estéril</span>
+            </div>
+          </div>
+
+          <div class="w-full bg-[#0b111a] border border-[#1e2d45] rounded-lg p-2 overflow-hidden">
+            <svg id="autoclaveSvg" viewBox="0 0 760 360" class="w-full h-auto select-none">
+              <defs>
+                <linearGradient id="chamberGradIdle" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="chamberGradSteam" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0284c7" stop-opacity="0.7"/>
+                  <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="chamberGradVacuum" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#5b21b6" stop-opacity="0.55"/>
+                  <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="chamberGradHot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#d97706" stop-opacity="0.65"/>
+                  <stop offset="100%" stop-color="#78350f" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="chamberGradAir" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#059669" stop-opacity="0.45"/>
+                  <stop offset="100%" stop-color="#064e3b" stop-opacity="0.7"/>
+                </linearGradient>
+                <filter id="glowBlue" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur"/>
+                  <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+                </filter>
+              </defs>
+
+              <!-- Fundo técnico (grade sutil) -->
+              <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+                <path d="M0 60h760M0 120h760M0 180h760M0 240h760M0 300h760"/>
+                <path d="M120 0v360M240 0v360M360 0v360M480 0v360M600 0v360"/>
+              </g>
+
+              <!-- TUBULAÇÕES (fundo cinza) -->
+              <g fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Gerador -> V1 (Admissão de Vapor Câmara) -->
+                <path d="M125 180 H230"/>
+                <!-- V1 -> Câmara -->
+                <path d="M230 180 H280"/>
+                <!-- Gerador -> Jaqueta -->
+                <path d="M125 140 H190 V95 H260"/>
+                <!-- Ar Estéril (HEPA) -> V4 -> Câmara -->
+                <path d="M390 45 V95"/>
+                <!-- Câmara -> Dreno / Purgador (V2) -->
+                <path d="M390 255 V310 H520"/>
+                <!-- Câmara -> Bomba de Vácuo (V3) -->
+                <path d="M510 180 H615"/>
+                <!-- Bomba de Vácuo -> Saída/Esgoto -->
+                <path d="M665 180 H725 V310 H520"/>
+              </g>
+
+              <!-- TUBULAÇÕES ATIVAS (Fluxos animados controlados por JS) -->
+              <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                <path id="flowSteamChamber" d="M125 180 H280" stroke="#38bdf8" opacity="0" />
+                <path id="flowSteamJacket" d="M125 140 H190 V95 H260" stroke="#f59e0b" opacity="0" />
+                <path id="flowAir" d="M390 45 V95" stroke="#34d399" opacity="0" />
+                <path id="flowDrain" d="M390 255 V310 H520" stroke="#38bdf8" opacity="0" />
+                <path id="flowVacuum" d="M510 180 H615" stroke="#a78bfa" opacity="0" />
+                <path id="flowVacOut" d="M665 180 H725 V310 H520" stroke="#a78bfa" opacity="0" />
+              </g>
+
+              <!-- GERADOR DE VAPOR (Esquerda) -->
+              <g transform="translate(25, 110)">
+                <rect id="genBody" x="0" y="0" width="100" height="145" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+                <!-- Água dentro do gerador -->
+                <rect id="genWater" x="6" y="75" width="88" height="64" rx="8" fill="#0284c7" opacity="0.65"/>
+                <!-- Resistência elétrica -->
+                <path id="genHeater" d="M18 122 h14 l5 -12 l8 22 l8 -22 l8 22 l8 -12 h12" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+                <text x="50" y="25" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">GERADOR</text>
+                <text x="50" y="38" text-anchor="middle" fill="#94a3b8" font-size="9">DE VAPOR</text>
+                <text id="genStatusText" x="50" y="60" text-anchor="middle" fill="#38bdf8" font-size="9" font-family="JetBrains Mono" font-weight="700">PRONTO</text>
+              </g>
+
+              <!-- FILTRO HEPA (Topo) -->
+              <g transform="translate(335, 10)">
+                <rect id="hepaBody" x="0" y="0" width="110" height="36" rx="8" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                <path d="M15 8v20M25 8v20M35 8v20M45 8v20M55 8v20M65 8v20M75 8v20M85 8v20M95 8v20" stroke="#10b981" stroke-width="1.5" opacity="0.6"/>
+                <text x="55" y="22" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700">FILTRO HEPA</text>
+              </g>
+
+              <!-- JAQUETA EXTERNA + CÂMARA INTERNA -->
+              <g transform="translate(260, 82)">
+                <!-- Jaqueta (Câmara Externa) -->
+                <rect id="jacketRect" x="0" y="0" width="260" height="190" rx="18" fill="#1e293b" stroke="#f59e0b" stroke-width="3"/>
+                <text x="130" y="16" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700" letter-spacing="1">JAQUETA EXTERNA (AQUECIMENTO)</text>
+
+                <!-- Câmara Interna -->
+                <rect id="chamberRect" x="22" y="26" width="216" height="138" rx="10" fill="url(#chamberGradIdle)" stroke="#64748b" stroke-width="2"/>
+
+                <!-- Bandeja e Carga (Instrumentais estilizados) -->
+                <g opacity="0.7">
+                  <rect x="42" y="128" width="176" height="5" rx="2" fill="#94a3b8"/>
+                  <rect x="52" y="102" width="58" height="24" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
+                  <rect x="118" y="96" width="76" height="30" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
+                  <line x1="60" y1="112" x2="102" y2="112" stroke="#cbd5e1" stroke-width="1.5"/>
+                  <line x1="128" y1="108" x2="184" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+                  <line x1="128" y1="116" x2="184" y2="116" stroke="#cbd5e1" stroke-width="1.5"/>
+                </g>
+
+                <!-- Leituras dentro da câmara -->
+                <text id="svgChamberTemp" x="130" y="62" text-anchor="middle" fill="#f8fafc" font-size="22" font-family="JetBrains Mono" font-weight="700">28.0 °C</text>
+                <text id="svgChamberPres" x="130" y="84" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="JetBrains Mono" font-weight="600">0.00 bar</text>
+
+                <!-- Rótulo Jaqueta Pressão -->
+                <text id="svgJacketPres" x="130" y="182" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" font-weight="700">Jaqueta: 0.00 bar</text>
+              </g>
+
+              <!-- PORTA E TRAVA DE SEGURANÇA (Sobre a lateral esquerda da câmara) -->
+              <g transform="translate(260, 108)">
+                <rect id="doorBar" x="-6" y="0" width="12" height="138" rx="4" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/>
+                <!-- Trava -->
+                <circle id="doorLockLed" cx="0" cy="69" r="5" fill="#7f1d1d" stroke="#fca5a5" stroke-width="1"/>
+                <text id="doorLabel" x="0" y="-6" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-weight="700">ABERTA</text>
+              </g>
+
+              <!-- VÁLVULAS -->
+              <!-- V1: Admissão de Vapor -->
+              <g transform="translate(222, 180)">
+                <circle id="v1Ring" cx="0" cy="0" r="14" fill="#0f172a" stroke="#475569" stroke-width="2.5"/>
+                <path id="v1Bow" d="M-7 -6 L7 6 M-7 6 L7 -6" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="0" y="26" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="700">V1 VAPOR</text>
+              </g>
+
+              <!-- V4: Ar Estéril -->
+              <g transform="translate(390, 68)">
+                <circle id="v4Ring" cx="0" cy="0" r="12" fill="#0f172a" stroke="#475569" stroke-width="2.5"/>
+                <path id="v4Bow" d="M-6 -5 L6 5 M-6 5 L6 -5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <text x="38" y="4" fill="#cbd5e1" font-size="9" font-weight="700">V4 AR</text>
+              </g>
+
+              <!-- V2: Exaustão / Dreno -->
+              <g transform="translate(390, 288)">
+                <circle id="v2Ring" cx="0" cy="0" r="13" fill="#0f172a" stroke="#475569" stroke-width="2.5"/>
+                <path id="v2Bow" d="M-6 -5 L6 5 M-6 5 L6 -5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <text x="48" y="4" fill="#cbd5e1" font-size="9" font-weight="700">V2 EXAUSTÃO</text>
+              </g>
+
+              <!-- V3: Vácuo -->
+              <g transform="translate(558, 180)">
+                <circle id="v3Ring" cx="0" cy="0" r="14" fill="#0f172a" stroke="#475569" stroke-width="2.5"/>
+                <path id="v3Bow" d="M-7 -6 L7 6 M-7 6 L7 -6" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="0" y="26" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="700">V3 VÁCUO</text>
+              </g>
+
+              <!-- PURGADOR / DRENO -->
+              <g transform="translate(495, 294)">
+                <rect id="drainBox" x="0" y="0" width="84" height="34" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                <text x="42" y="15" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="700">PURGADOR</text>
+                <text id="drainStatus" x="42" y="26" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">FECHADO</text>
+              </g>
+
+              <!-- BOMBA DE VÁCUO -->
+              <g transform="translate(640, 180)">
+                <circle id="pumpCircle" cx="0" cy="0" r="28" fill="#1e293b" stroke="#475569" stroke-width="3"/>
+                <g id="pumpRotor">
+                  <path d="M-12 0 H12 M0 -12 V12" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <text x="0" y="42" text-anchor="middle" fill="#cbd5e1" font-size="9.5" font-weight="700">BOMBA DE VÁCUO</text>
+                <text id="pumpStatus" x="0" y="54" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono">DESLIGADA</text>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Gráfico em Tempo Real (SVG) -->
+        <section class="bg-[#131c2b] border border-[#23324a] rounded-xl p-3 sm:p-4 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">Gráfico Temperatura (°C) × Pressão (bar)</h2>
+            <div class="flex items-center gap-4 text-xs font-mono-tech">
+              <span class="flex items-center gap-1.5 text-rose-400"><span class="w-3 h-0.5 bg-rose-400 inline-block"></span>Temp (°C)</span>
+              <span class="flex items-center gap-1.5 text-sky-400"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span>Pressão (bar)</span>
+            </div>
+          </div>
+          <div class="w-full bg-[#0b111a] border border-[#1e2d45] rounded-lg p-2">
+            <svg id="chartSvg" viewBox="0 0 680 185" class="w-full h-auto">
+              <!-- Grade horizontal -->
+              <g stroke="#1e293b" stroke-width="1">
+                <line x1="45" y1="20" x2="635" y2="20"/>
+                <line x1="45" y1="55" x2="635" y2="55"/>
+                <line x1="45" y1="90" x2="635" y2="90"/>
+                <line x1="45" y1="125" x2="635" y2="125"/>
+                <line x1="45" y1="160" x2="635" y2="160"/>
+              </g>
+              <!-- Linha de referência 0 bar -->
+              <line x1="45" y1="125" x2="635" y2="125" stroke="#475569" stroke-dasharray="4 4" stroke-width="1"/>
+              <!-- Eixo Temperatura (Esquerda) -->
+              <g fill="#fb7185" font-size="9" font-family="JetBrains Mono" text-anchor="end">
+                <text x="40" y="23">140°</text>
+                <text x="40" y="58">105°</text>
+                <text x="40" y="93">70°</text>
+                <text x="40" y="128">35°</text>
+                <text x="40" y="163">0°</text>
+              </g>
+              <!-- Eixo Pressão (Direita) -->
+              <g fill="#38bdf8" font-size="9" font-family="JetBrains Mono" text-anchor="start">
+                <text x="640" y="23">3.0</text>
+                <text x="640" y="58">2.0</text>
+                <text x="640" y="93">1.0</text>
+                <text x="640" y="128">0.0</text>
+                <text x="640" y="163">-1.0</text>
+              </g>
+              <!-- Curvas -->
+              <polyline id="chartTempLine" fill="none" stroke="#fb7185" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points=""/>
+              <polyline id="chartPresLine" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points=""/>
+              <text id="chartEmptyHint" x="340" y="96" text-anchor="middle" fill="#475569" font-size="11"
